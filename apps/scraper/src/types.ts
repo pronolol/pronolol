@@ -137,6 +137,7 @@ export interface NormalizedTournament {
   endTime?: string
   league: NormalizedLeague
   type: string // Tournament type/stage
+  provisional?: boolean
 }
 
 // Scraper output format

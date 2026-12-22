@@ -6,6 +6,7 @@ export const config = {
   playwright: {
     headless: true,
     navigationTimeout: 60000, // 60 seconds
-    loadMoreTimeout: 5000, // 5 seconds to wait after clicking "load more"
+    loadMoreTimeout: 10000,
+    loadMoreRounds: 3,
   },
 }
