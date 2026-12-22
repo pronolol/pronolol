@@ -161,6 +161,36 @@ describe("ParserService", () => {
     expect(match.tournament).toMatchObject({ id: "tournament-1" })
   })
 
+  it.each(["homeEvents", "GetSeasonForNavigation"])(
+    "throws a clear error when %s was not captured",
+    (operation) => {
+      const rawData = makeRawData([makeMatch("m1", "g2", "fnc")])
+      delete rawData[operation]
+      expect(() => parser.parse(rawData)).toThrow(
+        `No "${operation}" data captured from lolesports`
+      )
+    }
+  )
+
+  it("keeps the latest version of a match present in several responses", () => {
+    const stale = makeMatch("m1", "g2", "fnc")
+    stale.match.state = "inProgress"
+    const rawData = makeRawData([stale])
+    rawData["homeEvents"].push(makeHomeEvent([makeMatch("m1", "g2", "fnc")]))
+
+    const output = parser.parse(rawData)
+    expect(output.matches).toHaveLength(1)
+    expect(output.matches[0].state).toBe("completed")
+  })
+
+  it("ignores events without two teams, such as shows", () => {
+    const show = makeMatch("show", "g2", "fnc", { matchTeams: undefined })
+    const output = parser.parse(
+      makeRawData([show, makeMatch("m1", "g2", "fnc")])
+    )
+    expect(output.matches.map((match) => match.id)).toEqual(["m1"])
+  })
+
   it("strips the 'team:' prefix from team IDs", () => {
     const output = parser.parse(
       makeRawData([makeMatch("m1", "g2-id", "fnc-id")])
@@ -183,12 +213,34 @@ describe("ParserService", () => {
     expect(output.matches).toHaveLength(0)
   })
 
-  it("filters out matches belonging to unknown tournaments", () => {
-    // Match references tournament-1 but season nav only has tournament-OTHER
-    const output = parser.parse(
-      makeRawData([makeMatch("m1", "g2", "fnc")], "tournament-OTHER")
-    )
+  it("filters out matches whose league is unknown", () => {
+    const match = makeMatch("m1", "g2", "fnc")
+    match.league.id = "league-OTHER"
+    const output = parser.parse(makeRawData([match], "tournament-OTHER"))
     expect(output.matches).toHaveLength(0)
+    expect(output.tournaments).toHaveLength(1)
+  })
+
+  it("creates a provisional tournament for next season's matches", () => {
+    const later = makeMatch("m1", "g2", "fnc", {
+      startTime: "2027-01-16T16:00:00Z",
+    })
+    const first = makeMatch("m2", "t1", "c9", {
+      startTime: "2027-01-15T16:00:00Z",
+    })
+
+    const output = parser.parse(makeRawData([later, first], "tournament-OTHER"))
+
+    expect(output.matches).toHaveLength(2)
+    expect(output.tournaments).toHaveLength(2)
+    expect(output.tournaments[1]).toMatchObject({
+      id: "tournament-1",
+      name: "Spring Split",
+      startTime: "2027-01-15T16:00:00Z",
+      type: "EMEA",
+      league: { id: "league-1", regionSlug: "emea" },
+      provisional: true,
+    })
   })
 
   it("extracts tournaments and leagues from season navigation", () => {

@@ -20,15 +20,31 @@ export class ParserService {
    * @param rawData - The raw data object from the FetcherService.
    */
   public parse(rawData: RawApiData): ScraperOutput {
+    for (const operation of ["homeEvents", "GetSeasonForNavigation"]) {
+      if (!rawData[operation]?.length) {
+        throw new Error(`No "${operation}" data captured from lolesports`)
+      }
+    }
+
     const { matches, teams } = this.parseHomeEvents(rawData["homeEvents"])
 
-    const { tournaments, leagues } = this.parseGetSeasonForNavigation(
-      rawData["GetSeasonForNavigation"]
-    )
+    const { tournaments: seasonTournaments, leagues } =
+      this.parseGetSeasonForNavigation(rawData["GetSeasonForNavigation"])
+    const tournaments = [
+      ...seasonTournaments,
+      ...this.buildProvisionalTournaments(matches, seasonTournaments),
+    ]
 
     const filteredMatches = matches.filter((match) =>
       tournaments.find((t) => t.id === match.tournament.id)
     )
+
+    const skippedCount = matches.length - filteredMatches.length
+    if (skippedCount > 0) {
+      console.error(
+        `⚠️ Skipped ${skippedCount} matches whose league is not in the current season.`
+      )
+    }
 
     const allDates = filteredMatches.map((match) =>
       new Date(match.date).getTime()
@@ -57,11 +73,10 @@ export class ParserService {
     matches: NormalizedMatch[]
     teams: NormalizedTeam[]
   } {
-    console.log(homeEvents.length)
-
-    const matches: NormalizedMatch[] = []
+    const matchesById = new Map<string, NormalizedMatch>()
     for (const homeEvent of homeEvents) {
       for (const event of homeEvent.data.esports.events) {
+        if (event.matchTeams?.length !== 2) continue
         if (
           event.matchTeams[0].code === "TBD" ||
           event.matchTeams[1].code === "TBD"
@@ -124,15 +139,54 @@ export class ParserService {
           },
           stage: event.blockName,
         }
-        matches.push(match)
+        matchesById.set(match.id, match)
       }
     }
+    const matches = Array.from(matchesById.values())
     return {
       matches,
       teams: Array.from(
         new Set(matches.flatMap((match) => [match.team1, match.team2]))
       ),
     }
+  }
+
+  /**
+   * lolesports only publishes the tournaments of the current season, while
+   * matches of the next one are already scheduled.
+   */
+  private buildProvisionalTournaments(
+    matches: NormalizedMatch[],
+    seasonTournaments: NormalizedTournament[]
+  ): NormalizedTournament[] {
+    const knownIds = new Set(seasonTournaments.map((t) => t.id))
+    const provisional = new Map<string, NormalizedTournament>()
+
+    for (const { tournament, league, date } of matches) {
+      if (knownIds.has(tournament.id)) continue
+
+      const existing = provisional.get(tournament.id)
+      if (existing) {
+        if (new Date(date) < new Date(existing.startTime!)) {
+          existing.startTime = date
+        }
+        continue
+      }
+
+      const sibling = seasonTournaments.find((t) => t.league.id === league.id)
+      if (!sibling) continue
+
+      provisional.set(tournament.id, {
+        id: tournament.id,
+        name: tournament.name,
+        startTime: date,
+        type: sibling.type,
+        league: sibling.league,
+        provisional: true,
+      })
+    }
+
+    return Array.from(provisional.values())
   }
 
   private parseGetSeasonForNavigation(

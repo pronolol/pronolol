@@ -67,19 +67,25 @@ export class DatabaseService {
   ): Promise<void> {
     if (tournaments.length === 0) return
 
-    const result = await prisma.tournament.createMany({
-      data: tournaments.map((tournament) => ({
-        id: tournament.id,
+    for (const tournament of tournaments) {
+      const details = {
         name: tournament.name,
         startDate: tournament.startTime,
         endDate: tournament.endTime,
-        leagueId: tournament.league.id,
         type: tournament.type,
-      })),
-      skipDuplicates: true,
-    })
+      }
+      await prisma.tournament.upsert({
+        where: { id: tournament.id },
+        // Provisional details are guesses: never overwrite official ones.
+        update: tournament.provisional ? {} : details,
+        create: {
+          id: tournament.id,
+          leagueId: tournament.league.id,
+          ...details,
+        },
+      })
+    }
 
-    console.error(`\tInserted ${result.count} new tournaments.`)
     console.error(`\tUpserted ${tournaments.length} tournaments.`)
   }
 
