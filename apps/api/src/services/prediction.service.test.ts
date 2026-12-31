@@ -20,22 +20,39 @@ vi.mock("@pronolol/database", () => ({
 describe("isPredictionLocked", () => {
   it("returns false when match has not started yet", () => {
     const future = new Date(Date.now() + 60 * 60 * 1000)
-    expect(isPredictionLocked(future)).toBe(false)
+    expect(isPredictionLocked({ matchDate: future, state: "unstarted" })).toBe(
+      false
+    )
   })
 
   it("returns false within the 5-minute window after kick-off", () => {
     const threeMinutesAgo = new Date(Date.now() - 3 * 60 * 1000)
-    expect(isPredictionLocked(threeMinutesAgo)).toBe(false)
+    expect(
+      isPredictionLocked({ matchDate: threeMinutesAgo, state: "unstarted" })
+    ).toBe(false)
   })
 
   it("returns true once the 5-minute window has passed", () => {
     const sixMinutesAgo = new Date(Date.now() - 6 * 60 * 1000)
-    expect(isPredictionLocked(sixMinutesAgo)).toBe(true)
+    expect(
+      isPredictionLocked({ matchDate: sixMinutesAgo, state: "unstarted" })
+    ).toBe(true)
   })
 
   it("returns true exactly at the lock boundary", () => {
     const justPastLock = new Date(Date.now() - 5 * 60 * 1000 - 1)
-    expect(isPredictionLocked(justPastLock)).toBe(true)
+    expect(
+      isPredictionLocked({ matchDate: justPastLock, state: "unstarted" })
+    ).toBe(true)
+  })
+})
+
+describe("isPredictionLocked on a completed match", () => {
+  it("returns true even when the scheduled date is in the future", () => {
+    const future = new Date(Date.now() + 60 * 60 * 1000)
+    expect(isPredictionLocked({ matchDate: future, state: "completed" })).toBe(
+      true
+    )
   })
 })
 

@@ -29,7 +29,8 @@ matchRouter.get("/", async (req: Request, res: Response) => {
 
 matchRouter.get("/:id", async (req: Request, res: Response) => {
   try {
-    const match = await getMatchById(req.params.id)
+    const session = await auth.api.getSession({ headers: req.headers })
+    const match = await getMatchById(req.params.id, session?.user?.id)
     if (!match) return res.status(404).json({ error: "Match not found" })
     res.json(match)
   } catch (error) {

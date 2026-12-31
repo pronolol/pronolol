@@ -17,6 +17,13 @@ const tournamentSelect = {
   },
 } as const
 
+const matchInclude = {
+  teamA: teamSelect,
+  teamB: teamSelect,
+  winner: teamSelect,
+  tournament: tournamentSelect,
+} as const
+
 const predictionSelect = {
   select: {
     matchId: true,
@@ -48,15 +55,9 @@ const attachMyPredictions = async <T extends { id: string }>(
 export const getMatches = async (query: GetMatchesQuery, userId?: string) => {
   const limit = query.limit ?? 20
   const cursorDate = query.cursor ? new Date(query.cursor) : new Date()
-  const include = {
-    teamA: teamSelect,
-    teamB: teamSelect,
-    winner: teamSelect,
-    tournament: tournamentSelect,
-  }
 
   let matches: Awaited<
-    ReturnType<typeof prisma.match.findMany<{ include: typeof include }>>
+    ReturnType<typeof prisma.match.findMany<{ include: typeof matchInclude }>>
   >
 
   if (query.direction === "around") {
@@ -71,13 +72,13 @@ export const getMatches = async (query: GetMatchesQuery, userId?: string) => {
     const [before, after] = await Promise.all([
       prisma.match.findMany({
         where: { ...baseWhere, matchDate: { lt: cursorDate } },
-        include,
+        include: matchInclude,
         orderBy: { matchDate: "desc" },
         take: limit,
       }),
       prisma.match.findMany({
         where: { ...baseWhere, matchDate: { gte: cursorDate } },
-        include,
+        include: matchInclude,
         orderBy: { matchDate: "asc" },
         take: limit,
       }),
@@ -129,7 +130,7 @@ export const getMatches = async (query: GetMatchesQuery, userId?: string) => {
 
     const result = await prisma.match.findMany({
       where,
-      include,
+      include: matchInclude,
       orderBy,
       take: limit,
       ...(query.offset && { skip: query.offset }),
@@ -146,19 +147,14 @@ export const findMatchById = async (id: string) => {
   return prisma.match.findUnique({ where: { id } })
 }
 
-export const getMatchById = async (id: string) => {
-  return prisma.match.findUnique({
+export const getMatchById = async (id: string, userId?: string) => {
+  const match = await prisma.match.findUnique({
     where: { id },
-    include: {
-      teamA: true,
-      teamB: true,
-      winner: true,
-      tournament: { include: { league: true } },
-      predictions: {
-        include: {
-          user: { select: { id: true, name: true, email: true } },
-        },
-      },
-    },
+    include: matchInclude,
   })
+  if (!match) return null
+  if (!userId) return { ...match, myPrediction: null }
+
+  const [matchWithPrediction] = await attachMyPredictions([match], userId)
+  return matchWithPrediction
 }
