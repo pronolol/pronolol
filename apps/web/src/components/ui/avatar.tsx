@@ -1,3 +1,4 @@
+import { useState } from "react"
 import { cn } from "@/lib/utils"
 
 interface AvatarProps {
@@ -7,14 +8,8 @@ interface AvatarProps {
   className?: string
 }
 
-const getInitials = (name: string): string => {
-  return name
-    .split(" ")
-    .map((n) => n[0])
-    .join("")
-    .toUpperCase()
-    .slice(0, 2)
-}
+const getInitial = (name?: string | null): string =>
+  Array.from(name?.trim() ?? "")[0]?.toUpperCase() ?? "?"
 
 const sizeClasses = {
   sm: "h-7 w-7 text-xs",
@@ -24,21 +19,19 @@ const sizeClasses = {
 
 export const Avatar = ({ src, name, size = "md", className }: AvatarProps) => {
   const sizeClass = sizeClasses[size]
-  const initials = name ? getInitials(name) : "?"
+  const [failedSrc, setFailedSrc] = useState<string | null>(null)
 
-  if (src) {
+  if (src && src !== failedSrc) {
     return (
       <img
         src={src}
         alt={name || "Avatar"}
         className={cn(
-          "rounded-full object-cover bg-background-secondary",
+          "rounded-full object-cover flex-shrink-0 bg-background-secondary",
           sizeClass,
           className
         )}
-        onError={(e) => {
-          e.currentTarget.style.display = "none"
-        }}
+        onError={() => setFailedSrc(src)}
       />
     )
   }
@@ -46,12 +39,12 @@ export const Avatar = ({ src, name, size = "md", className }: AvatarProps) => {
   return (
     <div
       className={cn(
-        "rounded-full bg-primary-light text-primary flex items-center justify-center font-medium flex-shrink-0",
+        "rounded-full bg-border-dark text-text-primary flex items-center justify-center font-medium flex-shrink-0",
         sizeClass,
         className
       )}
     >
-      {initials}
+      {getInitial(name)}
     </div>
   )
 }
