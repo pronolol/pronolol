@@ -77,3 +77,10 @@ describe("AppShell theme toggle", () => {
     expect(document.documentElement.classList.contains("dark")).toBe(false)
   })
 })
+
+describe("AppShell profile avatar", () => {
+  it("shows the neutral initial when the user has no picture", () => {
+    renderAppShell()
+    expect(screen.getByText("A")).toHaveClass("bg-border-dark")
+  })
+})
