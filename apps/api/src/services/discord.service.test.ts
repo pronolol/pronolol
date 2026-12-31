@@ -4,6 +4,7 @@ import {
   sendDailyMatchesWebhook,
   MatchForDiscordNotification,
 } from "./discord.service"
+import { FRONTEND_URL } from "../lib/config"
 
 describe("discord.service", () => {
   const mockMatches: MatchForDiscordNotification[] = [
@@ -35,7 +36,7 @@ describe("discord.service", () => {
       expect(payload.components).toHaveLength(1)
       expect(payload.components![0]!.components![0]!).toMatchObject({
         label: "Faire mes pronostics",
-        url: "https://pronolol.fr",
+        url: FRONTEND_URL,
       })
     })
   })

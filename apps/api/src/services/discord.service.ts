@@ -1,3 +1,5 @@
+import { FRONTEND_URL } from "../lib/config"
+
 export interface MatchForDiscordNotification {
   id: string
   matchDate: Date
@@ -93,7 +95,7 @@ export const buildDiscordMatchPayload = (
           type: 2, // Button
           style: 5, // Link style button
           label: "Faire mes pronostics",
-          url: "https://pronolol.fr",
+          url: FRONTEND_URL,
         },
       ],
     },

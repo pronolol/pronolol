@@ -3,6 +3,7 @@ import { prismaAdapter } from "better-auth/adapters/prisma"
 import { username } from "better-auth/plugins"
 
 import { prisma } from "@pronolol/database"
+import { COOKIE_DOMAIN, FRONTEND_URL } from "./config"
 
 export const auth = betterAuth({
   baseURL: process.env.BETTER_AUTH_URL || "http://localhost:3000",
@@ -19,7 +20,7 @@ export const auth = betterAuth({
     },
   },
   trustedOrigins: [
-    "https://pronolol.fr",
+    FRONTEND_URL,
     ...(process.env.NODE_ENV === "development"
       ? ["http://localhost:5173"]
       : []),
@@ -27,7 +28,7 @@ export const auth = betterAuth({
   advanced: {
     crossSubDomainCookies: {
       enabled: process.env.NODE_ENV === "production",
-      domain: ".pronolol.fr",
+      domain: COOKIE_DOMAIN,
     },
     useSecureCookies: process.env.NODE_ENV === "production",
     defaultCookieAttributes: {
