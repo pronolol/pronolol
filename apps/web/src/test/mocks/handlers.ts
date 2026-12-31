@@ -73,6 +73,30 @@ export const handlers = [
     })
   }),
 
+  http.get(`${API_URL}/matches/:id/head-to-head`, () => {
+    return HttpResponse.json({
+      totalMeetings: 3,
+      teamAWins: 2,
+      teamBWins: 1,
+      recentMeetings: [
+        {
+          id: "h2h-1",
+          matchDate: "2026-02-21T17:00:00.000Z",
+          winnerId: "team-a",
+          teamAScore: 2,
+          teamBScore: 1,
+          tournament: {
+            id: "tournament-0",
+            name: "Winter Split",
+            league: { id: "league-1", name: "LEC", imageUrl: "" },
+          },
+        },
+      ],
+      teamAOverall: { wins: 12, played: 20 },
+      teamBOverall: { wins: 5, played: 20 },
+    })
+  }),
+
   http.post(
     `${API_URL}/matches/:id/predictions`,
     async ({ request, params }) => {

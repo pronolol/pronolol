@@ -4,6 +4,7 @@ import { useCreatePrediction } from "@/api/predictions"
 import { computeAllScores } from "@/hooks/usePredictionWizard"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
+import { HeadToHeadCard } from "@/components/match/HeadToHeadCard"
 
 type Phase = "predicting" | "review-skipped" | "done"
 type ScoreOption = { teamA: number; teamB: number }
@@ -159,7 +160,10 @@ export const PredictionWizardModal = ({
       </div>
 
       {/* Body */}
-      <div className="flex-1 overflow-auto px-4 py-6 flex flex-col gap-6 max-w-lg mx-auto w-full">
+      <div
+        key={currentMatch.id}
+        className="flex-1 overflow-auto px-4 py-6 flex flex-col gap-6 max-w-lg mx-auto w-full"
+      >
         {/* League + tournament */}
         <div className="text-center">
           <p className="font-semibold">{currentMatch.tournament.league.name}</p>
@@ -263,6 +267,8 @@ export const PredictionWizardModal = ({
         {submitError && (
           <p className="text-sm text-red-500 text-center">{submitError}</p>
         )}
+
+        <HeadToHeadCard match={currentMatch} variant="compact" />
       </div>
 
       {/* Footer */}

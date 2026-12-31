@@ -39,6 +39,35 @@ const mockMatches = [
   },
 ]
 
+const makeMeeting = (
+  id: string,
+  matchDate: string,
+  teamAScore: number,
+  teamBScore: number
+) => ({
+  id,
+  matchDate,
+  winnerId: teamAScore > teamBScore ? "team-a" : "team-b",
+  teamAScore,
+  teamBScore,
+  tournament: mockMatches[0].tournament,
+})
+
+const mockHeadToHead = {
+  totalMeetings: 7,
+  teamAWins: 4,
+  teamBWins: 3,
+  recentMeetings: [
+    makeMeeting("h2h-5", "2026-02-21T17:00:00.000Z", 2, 1),
+    makeMeeting("h2h-4", "2026-01-24T17:00:00.000Z", 0, 2),
+    makeMeeting("h2h-3", "2025-08-30T17:00:00.000Z", 3, 2),
+    makeMeeting("h2h-2", "2025-07-12T17:00:00.000Z", 1, 0),
+    makeMeeting("h2h-1", "2025-03-15T17:00:00.000Z", 1, 3),
+  ],
+  teamAOverall: { wins: 31, played: 48 },
+  teamBOverall: { wins: 22, played: 45 },
+}
+
 const mockRanking = {
   rankings: [
     {
@@ -86,6 +115,10 @@ const setupApiMocks = async (page: Page) => {
     (route) => route.fulfill({ json: { myPrediction: null, predictions: [] } })
   )
   await page.route(
+    (url) => url.origin === API_URL && url.pathname.endsWith("/head-to-head"),
+    (route) => route.fulfill({ json: mockHeadToHead })
+  )
+  await page.route(
     (url) => url.origin === API_URL && url.pathname === "/ranking",
     (route) => route.fulfill({ json: mockRanking })
   )
@@ -126,7 +159,16 @@ test("match detail page", async ({ page }) => {
   await page.goto("/matches/match-1")
   // Wait for league name to confirm match data loaded
   await page.waitForSelector("text=LEC", { timeout: 10000 })
+  await page.waitForSelector("text=7 meetings", { timeout: 10000 })
   await argosScreenshot(page, "match-detail")
+})
+
+test("prediction wizard", async ({ page }) => {
+  await setupApiMocks(page)
+  await page.goto("/")
+  await page.getByRole("button", { name: "Start →" }).press("Enter")
+  await page.waitForSelector("text=7 meetings", { timeout: 10000 })
+  await argosScreenshot(page, "prediction-wizard")
 })
 
 test("ranking page", async ({ page }) => {

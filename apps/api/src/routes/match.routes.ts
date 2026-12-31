@@ -1,7 +1,11 @@
 import { Router, Request, Response } from "express"
 import { ZodError } from "zod"
 import { GetMatchesQuerySchema } from "../dto/match.dto"
-import { getMatches, getMatchById } from "../services/match.service"
+import {
+  getMatches,
+  getMatchById,
+  getHeadToHead,
+} from "../services/match.service"
 import { predictionRouter } from "./prediction.routes"
 import { auth } from "../lib/auth"
 
@@ -38,3 +42,17 @@ matchRouter.get("/:id", async (req: Request, res: Response) => {
     res.status(500).json({ error: "Failed to fetch match" })
   }
 })
+
+matchRouter.get(
+  "/:id/head-to-head",
+  async (req: Request<{ id: string }>, res: Response) => {
+    try {
+      const headToHead = await getHeadToHead(req.params.id)
+      if (!headToHead) return res.status(404).json({ error: "Match not found" })
+      res.json(headToHead)
+    } catch (error) {
+      console.error("Error fetching head-to-head:", error)
+      res.status(500).json({ error: "Failed to fetch head-to-head" })
+    }
+  }
+)

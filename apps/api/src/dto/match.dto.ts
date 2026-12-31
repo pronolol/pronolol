@@ -54,6 +54,45 @@ export const MatchSchema = z
 
 export type MatchDTO = z.infer<typeof MatchSchema>
 
+export const TeamRecordSchema = z
+  .object({
+    wins: z.number().int().nonnegative(),
+    played: z.number().int().nonnegative(),
+  })
+  .openapi("TeamRecord", {
+    description: "Wins and finished matches of a team against all opponents",
+  })
+
+export const HeadToHeadMeetingSchema = z
+  .object({
+    id: z.string(),
+    matchDate: z.coerce.date(),
+    winnerId: z.string(),
+    teamAScore: z.number().int().nullable(),
+    teamBScore: z.number().int().nullable(),
+    tournament: TournamentSchema,
+  })
+  .openapi("HeadToHeadMeeting", {
+    description:
+      "Past meeting, with scores oriented to the requested match's teamA and teamB",
+  })
+
+export const HeadToHeadSchema = z
+  .object({
+    totalMeetings: z.number().int().nonnegative(),
+    teamAWins: z.number().int().nonnegative(),
+    teamBWins: z.number().int().nonnegative(),
+    recentMeetings: z.array(HeadToHeadMeetingSchema),
+    teamAOverall: TeamRecordSchema,
+    teamBOverall: TeamRecordSchema,
+  })
+  .openapi("HeadToHead", {
+    description:
+      "History between the two teams of a match, as it stood before that match",
+  })
+
+export type HeadToHeadDTO = z.infer<typeof HeadToHeadSchema>
+
 export const GetMatchesQuerySchema = z
   .object({
     leagueId: z

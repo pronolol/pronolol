@@ -18,7 +18,12 @@ import type {
   UseQueryResult,
 } from "@tanstack/react-query"
 
-import type { ErrorResponse, GetMatchesParams, Match } from "../models"
+import type {
+  ErrorResponse,
+  GetMatchesParams,
+  HeadToHead,
+  Match,
+} from "../models"
 
 import { customInstance } from "../../client"
 
@@ -281,6 +286,165 @@ export function useGetMatchesId<
   queryKey: DataTag<QueryKey, TData, TError>
 } {
   const queryOptions = getGetMatchesIdQueryOptions(id, options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> }
+
+  return { ...query, queryKey: queryOptions.queryKey }
+}
+
+/**
+ * Retrieve past meetings between the two teams of a match and each team's overall record, counting only matches finished before it
+ * @summary Get head-to-head history
+ */
+export const getMatchesIdHeadToHead = (id: string, signal?: AbortSignal) => {
+  return customInstance<HeadToHead>({
+    url: `/matches/${id}/head-to-head`,
+    method: "GET",
+    signal,
+  })
+}
+
+export const getGetMatchesIdHeadToHeadQueryKey = (id: string) => {
+  return [`/matches/${id}/head-to-head`] as const
+}
+
+export const getGetMatchesIdHeadToHeadQueryOptions = <
+  TData = Awaited<ReturnType<typeof getMatchesIdHeadToHead>>,
+  TError = ErrorResponse,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getMatchesIdHeadToHead>>,
+        TError,
+        TData
+      >
+    >
+  }
+) => {
+  const { query: queryOptions } = options ?? {}
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetMatchesIdHeadToHeadQueryKey(id)
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getMatchesIdHeadToHead>>
+  > = ({ signal }) => getMatchesIdHeadToHead(id, signal)
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getMatchesIdHeadToHead>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMatchesIdHeadToHeadQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getMatchesIdHeadToHead>>
+>
+export type GetMatchesIdHeadToHeadQueryError = ErrorResponse
+
+export function useGetMatchesIdHeadToHead<
+  TData = Awaited<ReturnType<typeof getMatchesIdHeadToHead>>,
+  TError = ErrorResponse,
+>(
+  id: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getMatchesIdHeadToHead>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMatchesIdHeadToHead>>,
+          TError,
+          Awaited<ReturnType<typeof getMatchesIdHeadToHead>>
+        >,
+        "initialData"
+      >
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>
+}
+export function useGetMatchesIdHeadToHead<
+  TData = Awaited<ReturnType<typeof getMatchesIdHeadToHead>>,
+  TError = ErrorResponse,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getMatchesIdHeadToHead>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMatchesIdHeadToHead>>,
+          TError,
+          Awaited<ReturnType<typeof getMatchesIdHeadToHead>>
+        >,
+        "initialData"
+      >
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>
+}
+export function useGetMatchesIdHeadToHead<
+  TData = Awaited<ReturnType<typeof getMatchesIdHeadToHead>>,
+  TError = ErrorResponse,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getMatchesIdHeadToHead>>,
+        TError,
+        TData
+      >
+    >
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>
+}
+/**
+ * @summary Get head-to-head history
+ */
+
+export function useGetMatchesIdHeadToHead<
+  TData = Awaited<ReturnType<typeof getMatchesIdHeadToHead>>,
+  TError = ErrorResponse,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getMatchesIdHeadToHead>>,
+        TError,
+        TData
+      >
+    >
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>
+} {
+  const queryOptions = getGetMatchesIdHeadToHeadQueryOptions(id, options)
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,

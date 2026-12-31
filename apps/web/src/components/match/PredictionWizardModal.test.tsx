@@ -1,7 +1,9 @@
 import { describe, it, expect, vi } from "vitest"
 import { screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
+import { delay, http, HttpResponse } from "msw"
 import { renderWithProviders } from "@/test/utils"
+import { server } from "@/test/mocks/server"
 import { PredictionWizardModal } from "./PredictionWizardModal"
 import type { Match, Team, MyPrediction } from "@/api/generated/models"
 
@@ -82,6 +84,57 @@ describe("PredictionWizardModal", () => {
     )
     await userEvent.click(screen.getByText("2-0"))
     await waitFor(() => expect(onAdvance).toHaveBeenCalled(), { timeout: 2000 })
+  })
+
+  it("shows the head-to-head history below the score grid", async () => {
+    renderWithProviders(<PredictionWizardModal {...defaultProps} />)
+    const history = await screen.findByText("3 meetings")
+    expect(
+      screen.getByText("2-0").compareDocumentPosition(history) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
+  })
+
+  it.each([
+    ["is still loading", () => delay("infinite")],
+    ["has failed", () => HttpResponse.error()],
+  ])("allows betting when the history %s", async (_, resolver) => {
+    server.use(
+      http.get("http://localhost:3000/matches/:id/head-to-head", resolver)
+    )
+    const onAdvance = vi.fn()
+    renderWithProviders(
+      <PredictionWizardModal {...defaultProps} onAdvance={onAdvance} />
+    )
+    await userEvent.click(screen.getByText("2-0"))
+    await waitFor(() => expect(onAdvance).toHaveBeenCalled(), { timeout: 2000 })
+  })
+
+  it("drops the previous match's history when advancing", async () => {
+    server.use(
+      http.get(
+        "http://localhost:3000/matches/match-2/head-to-head",
+        async () => {
+          await delay("infinite")
+        }
+      )
+    )
+    const { rerender } = renderWithProviders(
+      <PredictionWizardModal {...defaultProps} />
+    )
+    await screen.findByText("3 meetings")
+
+    rerender(
+      <PredictionWizardModal
+        {...defaultProps}
+        currentMatch={makeMatch({ id: "match-2" })}
+      />
+    )
+
+    expect(screen.queryByText("3 meetings")).not.toBeInTheDocument()
+    expect(
+      screen.getByRole("status", { name: "Loading head-to-head" })
+    ).toBeInTheDocument()
   })
 
   it("calls onSkip when skip button is clicked", async () => {
