@@ -2,6 +2,7 @@ import { Outlet, Link, useNavigate, useLocation } from "react-router-dom"
 import { useAuth } from "@/lib/auth-context"
 import { useTheme } from "@/lib/theme-context"
 import { signOut } from "@/lib/auth-client"
+import { Avatar } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 
 export const AppShell = () => {
@@ -101,17 +102,12 @@ export const AppShell = () => {
               aria-label="Open profile"
               className="flex items-center gap-2 rounded-lg px-1.5 py-1 hover:bg-primary-light transition-colors"
             >
-              {avatarUrl ? (
-                <img
-                  src={avatarUrl}
-                  alt={displayName}
-                  className="w-7 h-7 rounded-full object-cover border border-border"
-                />
-              ) : (
-                <div className="w-7 h-7 rounded-full bg-primary-light flex items-center justify-center text-primary text-xs font-semibold border border-border">
-                  {displayName.charAt(0).toUpperCase()}
-                </div>
-              )}
+              <Avatar
+                src={avatarUrl}
+                name={displayName}
+                size="sm"
+                className="border border-border"
+              />
               <span className="text-sm text-text-secondary hidden sm:block max-w-[120px] truncate">
                 {displayName}
               </span>
