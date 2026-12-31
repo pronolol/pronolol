@@ -128,11 +128,10 @@ docker compose down
 
 ### Redeploying
 
-Merging to `main` builds and pushes the images. Then, on the server:
+On the server, this pulls `main`, builds the images, restarts what changed and prunes old pronolol images:
 
 ```bash
-cd /opt/docker/pronolol
-git pull && docker compose pull api web migrator scraper && docker compose up -d
+/opt/docker/pronolol/deploy.sh
 ```
 
 ## Database Operations
