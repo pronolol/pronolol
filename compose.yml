@@ -43,7 +43,6 @@ services:
   # Database Migrator (one-shot)
   # ===============================
   migrator:
-    image: ${REGISTRY}/pronolol-migrator:${TAG:-latest}
     build:
       context: .
       dockerfile: packages/database/Dockerfile
@@ -62,7 +61,6 @@ services:
   # ===============================
   api:
     container_name: pronolol-api
-    image: ${REGISTRY}/pronolol-api:${TAG:-latest}
     build:
       context: .
       dockerfile: apps/api/Dockerfile
@@ -93,7 +91,6 @@ services:
 
   web:
     container_name: pronolol-web
-    image: ${REGISTRY}/pronolol-web:${TAG:-latest}
     build:
       context: .
       dockerfile: apps/web/Dockerfile
@@ -107,7 +104,6 @@ services:
   # Web Scraper
   # ===============================
   scraper:
-    image: ${REGISTRY}/pronolol-scraper:${TAG:-latest}
     build:
       context: .
       dockerfile: apps/scraper/Dockerfile
