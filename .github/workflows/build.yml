@@ -6,6 +6,7 @@ on:
     paths:
       - "apps/api/**"
       - "apps/scraper/**"
+      - "apps/web/**"
       - "packages/**"
       - "compose.yml"
       - "package.json"
@@ -37,7 +38,7 @@ jobs:
 
       - name: Build and push images
         run: |
-          docker compose build api scraper migrator
-          docker compose push api scraper migrator
+          docker compose build api web scraper migrator
+          docker compose push api web scraper migrator
         env:
           REGISTRY: ${{ env.REGISTRY }}

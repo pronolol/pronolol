@@ -5,6 +5,7 @@ import { prisma } from "@pronolol/database"
 import { openApiDocument } from "./openapi"
 import { toNodeHandler } from "better-auth/node"
 import { auth } from "./lib/auth"
+import { FRONTEND_URL } from "./lib/config"
 import cors from "cors"
 import { matchRouter } from "./routes/match.routes"
 import { rankingRouter } from "./routes/ranking.routes"
@@ -22,7 +23,7 @@ const allowedOrigins =
         "http://localhost:8081",
         "http://localhost:3000",
       ]
-    : ["https://pronolol.fr"]
+    : [FRONTEND_URL]
 
 app.use(
   cors({

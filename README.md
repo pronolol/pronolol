@@ -126,6 +126,15 @@ docker compose logs -f api
 docker compose down
 ```
 
+### Redeploying
+
+Merging to `main` builds and pushes the images. Then, on the server:
+
+```bash
+cd /opt/docker/pronolol
+git pull && docker compose pull api web migrator scraper && docker compose up -d
+```
+
 ## Database Operations
 
 ```bash

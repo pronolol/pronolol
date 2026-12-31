@@ -27,8 +27,6 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-pronolol}
     volumes:
       - postgres_data:/var/lib/postgresql/data
-    ports:
-      - "${DB_PORT:-5432}:5432"
     healthcheck:
       test:
         [
@@ -63,13 +61,12 @@ services:
   # API Server
   # ===============================
   api:
+    container_name: pronolol-api
     image: ${REGISTRY}/pronolol-api:${TAG:-latest}
     build:
       context: .
       dockerfile: apps/api/Dockerfile
     restart: unless-stopped
-    ports:
-      - "${API_PORT:-3000}:3000"
     environment:
       NODE_ENV: production
       PORT: 3000
@@ -80,7 +77,7 @@ services:
       DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:-}
       DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:-}
       DISCORD_WEBHOOK_URL: ${DISCORD_WEBHOOK_URL:-}
-      FRONTEND_URL: ${FRONTEND_URL:-https://pronolol.fr}
+      FRONTEND_URL: ${FRONTEND_URL:-https://pronolol.telunya.com}
     depends_on:
       migrator:
         condition: service_completed_successfully
@@ -92,6 +89,19 @@ services:
       retries: 3
     networks:
       - pronolol-network
+      - reverse_proxy
+
+  web:
+    container_name: pronolol-web
+    image: ${REGISTRY}/pronolol-web:${TAG:-latest}
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        VITE_API_URL: https://api.pronolol.telunya.com
+    restart: unless-stopped
+    networks:
+      - reverse_proxy
 
   # ===============================
   # Web Scraper
@@ -116,27 +126,26 @@ services:
   # Uptime Kuma (Self-hosted monitoring)
   # ===============================
   uptime-kuma:
+    container_name: pronolol-uptime-kuma
     image: louislam/uptime-kuma:1
     restart: unless-stopped
-    ports:
-      - "3001:3001"
     volumes:
       - uptime_kuma_data:/app/data
     networks:
       - pronolol-network
+      - reverse_proxy
 
   # ===============================
   # pgAdmin (DB Management)
   # ===============================
   pgadmin:
+    container_name: pronolol-pgadmin
     image: dpage/pgadmin4:8
     restart: unless-stopped
     environment:
       PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL:-admin@example.com}
       PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD:-change-me-in-production}
       PGADMIN_CONFIG_SERVER_MODE: "True"
-    ports:
-      - "5050:80"
     volumes:
       - pgadmin_data:/var/lib/pgadmin
     depends_on:
@@ -144,6 +153,7 @@ services:
         condition: service_healthy
     networks:
       - pronolol-network
+      - reverse_proxy
 
 # ===============================
 # Volumes
@@ -163,3 +173,5 @@ volumes:
 networks:
   pronolol-network:
     driver: bridge
+  reverse_proxy:
+    external: true
