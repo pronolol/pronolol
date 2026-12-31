@@ -2,6 +2,7 @@ import { argosScreenshot } from "@argos-ci/playwright"
 import { test, type Page } from "@playwright/test"
 
 const API_URL = "http://localhost:3000"
+const FIXED_NOW = new Date("2026-03-17T14:00:00.000Z")
 
 const mockSession = {
   user: {
@@ -15,14 +16,14 @@ const mockSession = {
   session: {
     id: "session-1",
     userId: "user-1",
-    expiresAt: new Date(Date.now() + 86400000).toISOString(),
+    expiresAt: new Date(FIXED_NOW.getTime() + 86400000).toISOString(),
   },
 }
 
 const mockMatches = [
   {
     id: "match-1",
-    matchDate: new Date().toISOString(),
+    matchDate: FIXED_NOW.toISOString(),
     state: "upcoming",
     bestOf: 3,
     teamAScore: null,
@@ -66,6 +67,7 @@ const mockRanking = {
 }
 
 const setupApiMocks = async (page: Page) => {
+  await page.clock.setFixedTime(FIXED_NOW)
   // Use URL function predicates so query params don't break matching
   await page.route(
     (url) => url.href.startsWith(`${API_URL}/auth/get-session`),
