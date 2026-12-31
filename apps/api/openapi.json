@@ -313,6 +313,98 @@
         ],
         "description": "Tournament basic info"
       },
+      "HeadToHead": {
+        "type": "object",
+        "properties": {
+          "totalMeetings": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "teamAWins": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "teamBWins": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "recentMeetings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HeadToHeadMeeting"
+            }
+          },
+          "teamAOverall": {
+            "$ref": "#/components/schemas/TeamRecord"
+          },
+          "teamBOverall": {
+            "$ref": "#/components/schemas/TeamRecord"
+          }
+        },
+        "required": [
+          "totalMeetings",
+          "teamAWins",
+          "teamBWins",
+          "recentMeetings",
+          "teamAOverall",
+          "teamBOverall"
+        ],
+        "description": "History between the two teams of a match, as it stood before that match"
+      },
+      "HeadToHeadMeeting": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "matchDate": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "winnerId": {
+            "type": "string"
+          },
+          "teamAScore": {
+            "type": "integer",
+            "nullable": true
+          },
+          "teamBScore": {
+            "type": "integer",
+            "nullable": true
+          },
+          "tournament": {
+            "$ref": "#/components/schemas/Tournament"
+          }
+        },
+        "required": [
+          "id",
+          "matchDate",
+          "winnerId",
+          "teamAScore",
+          "teamBScore",
+          "tournament"
+        ],
+        "description": "Past meeting, with scores oriented to the requested match's teamA and teamB"
+      },
+      "TeamRecord": {
+        "type": "object",
+        "properties": {
+          "wins": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "played": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "wins",
+          "played"
+        ],
+        "description": "Wins and finished matches of a team against all opponents"
+      },
       "RankingResponse": {
         "type": "object",
         "properties": {
@@ -619,6 +711,60 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Match"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Match not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/matches/{id}/head-to-head": {
+      "get": {
+        "description": "Retrieve past meetings between the two teams of a match and each team's overall record, counting only matches finished before it",
+        "summary": "Get head-to-head history",
+        "tags": [
+          "Matches"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "Match ID",
+              "example": "match123"
+            },
+            "required": true,
+            "description": "Match ID",
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Head-to-head history",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HeadToHead"
                 }
               }
             }

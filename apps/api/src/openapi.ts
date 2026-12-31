@@ -5,6 +5,7 @@ import {
 import {
   MatchSchema,
   GetMatchesQuerySchema,
+  HeadToHeadSchema,
   ErrorResponseSchema,
 } from "./dto/match.dto"
 import {
@@ -110,6 +111,49 @@ registry.registerPath({
       content: {
         "application/json": {
           schema: MatchSchema,
+        },
+      },
+    },
+    404: {
+      description: "Match not found",
+      content: {
+        "application/json": {
+          schema: ErrorResponseSchema,
+        },
+      },
+    },
+    500: {
+      description: "Internal server error",
+      content: {
+        "application/json": {
+          schema: ErrorResponseSchema,
+        },
+      },
+    },
+  },
+})
+
+registry.registerPath({
+  method: "get",
+  path: "/matches/{id}/head-to-head",
+  description:
+    "Retrieve past meetings between the two teams of a match and each team's overall record, counting only matches finished before it",
+  summary: "Get head-to-head history",
+  tags: ["Matches"],
+  request: {
+    params: z.object({
+      id: z.string().openapi({
+        description: "Match ID",
+        example: "match123",
+      }),
+    }),
+  },
+  responses: {
+    200: {
+      description: "Head-to-head history",
+      content: {
+        "application/json": {
+          schema: HeadToHeadSchema,
         },
       },
     },

@@ -7,6 +7,7 @@ import {
   ScoreSelectionCard,
   PromptCard,
 } from "@/components/match/ScoreSelectionCard"
+import { HeadToHeadCard } from "@/components/match/HeadToHeadCard"
 import { MyPredictionCard } from "@/components/match/MyPredictionCard"
 import { CommunityPredictionsCard } from "@/components/match/CommunityPredictionsCard"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -188,6 +189,8 @@ export const MatchDetailPage = () => {
           isMatchCompleted={isMatchCompleted}
         />
       )}
+
+      <HeadToHeadCard key={match.id} match={match} />
 
       {(hasPredicted || isPredictionLocked || isMatchCompleted) &&
         allPredictions &&

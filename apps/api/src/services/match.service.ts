@@ -1,5 +1,5 @@
 import { prisma, Prisma } from "@pronolol/database"
-import { GetMatchesQuery } from "../dto/match.dto"
+import { GetMatchesQuery, HeadToHeadDTO } from "../dto/match.dto"
 import { z } from "zod"
 import { MyPredictionSchema } from "../dto/prediction.dto"
 
@@ -157,4 +157,82 @@ export const getMatchById = async (id: string, userId?: string) => {
 
   const [matchWithPrediction] = await attachMyPredictions([match], userId)
   return matchWithPrediction
+}
+
+const RECENT_MEETINGS_LIMIT = 5
+
+const getOverallRecord = async (
+  teamId: string,
+  finishedBefore: Prisma.MatchWhereInput
+) => {
+  const playedByTeam: Prisma.MatchWhereInput = {
+    ...finishedBefore,
+    OR: [{ teamAId: teamId }, { teamBId: teamId }],
+  }
+  const [wins, played] = await Promise.all([
+    prisma.match.count({ where: { ...playedByTeam, winnerId: teamId } }),
+    prisma.match.count({ where: playedByTeam }),
+  ])
+  return { wins, played }
+}
+
+export const getHeadToHead = async (
+  matchId: string
+): Promise<HeadToHeadDTO | null> => {
+  const match = await findMatchById(matchId)
+  if (!match) return null
+
+  const { teamAId, teamBId } = match
+  const finishedBefore: Prisma.MatchWhereInput = {
+    id: { not: match.id },
+    state: "completed",
+    winnerId: { not: null },
+    matchDate: { lt: match.matchDate },
+  }
+
+  const [meetings, teamAOverall, teamBOverall] = await Promise.all([
+    prisma.match.findMany({
+      where: {
+        ...finishedBefore,
+        winnerId: { in: [teamAId, teamBId] },
+        OR: [
+          { teamAId, teamBId },
+          { teamAId: teamBId, teamBId: teamAId },
+        ],
+      },
+      select: {
+        id: true,
+        matchDate: true,
+        teamAId: true,
+        winnerId: true,
+        teamAScore: true,
+        teamBScore: true,
+        tournament: tournamentSelect,
+      },
+      orderBy: { matchDate: "desc" },
+    }),
+    getOverallRecord(teamAId, finishedBefore),
+    getOverallRecord(teamBId, finishedBefore),
+  ])
+
+  const teamAWins = meetings.filter((m) => m.winnerId === teamAId).length
+
+  return {
+    totalMeetings: meetings.length,
+    teamAWins,
+    teamBWins: meetings.length - teamAWins,
+    recentMeetings: meetings.slice(0, RECENT_MEETINGS_LIMIT).map((m) => {
+      const isReversed = m.teamAId !== teamAId
+      return {
+        id: m.id,
+        matchDate: m.matchDate,
+        winnerId: m.winnerId!,
+        teamAScore: isReversed ? m.teamBScore : m.teamAScore,
+        teamBScore: isReversed ? m.teamAScore : m.teamBScore,
+        tournament: m.tournament,
+      }
+    }),
+    teamAOverall,
+    teamBOverall,
+  }
 }
