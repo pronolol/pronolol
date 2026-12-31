@@ -5,8 +5,12 @@ export type PredictionValidationResult =
   | { valid: true }
   | { valid: false; error: string }
 
-export const isPredictionLocked = (matchDate: Date): boolean => {
-  const lockTime = new Date(matchDate.getTime() + 5 * 60 * 1000)
+export const isPredictionLocked = (match: {
+  matchDate: Date
+  state: string
+}): boolean => {
+  if (match.state === "completed") return true
+  const lockTime = new Date(match.matchDate.getTime() + 5 * 60 * 1000)
   return new Date() > lockTime
 }
 
@@ -106,10 +110,7 @@ export const getMatchPredictions = async (
     include: { team: true },
   })
 
-  const canSeeOtherPredictions =
-    !!myPrediction ||
-    isPredictionLocked(match.matchDate) ||
-    match.state === "completed"
+  const canSeeOtherPredictions = !!myPrediction || isPredictionLocked(match)
 
   let allPredictions = null
   if (canSeeOtherPredictions) {

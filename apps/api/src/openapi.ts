@@ -93,7 +93,7 @@ registry.registerPath({
   method: "get",
   path: "/matches/{id}",
   description:
-    "Retrieve detailed information about a specific match including predictions",
+    "Retrieve detailed information about a specific match, including the authenticated user's own prediction",
   summary: "Get match by ID",
   tags: ["Matches"],
   request: {

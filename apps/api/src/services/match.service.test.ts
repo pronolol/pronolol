@@ -1,13 +1,15 @@
 import { vi, describe, it, expect, beforeEach } from "vitest"
-import { getMatches } from "./match.service"
+import { getMatches, getMatchById } from "./match.service"
 
 const mockFindMany = vi.fn()
+const mockFindUnique = vi.fn()
 const mockPredictionFindMany = vi.fn()
 
 vi.mock("@pronolol/database", () => ({
   prisma: {
     match: {
       findMany: (...args: unknown[]) => mockFindMany(...args),
+      findUnique: (...args: unknown[]) => mockFindUnique(...args),
     },
     prediction: {
       findMany: (...args: unknown[]) => mockPredictionFindMany(...args),
@@ -333,5 +335,50 @@ describe("getMatches", () => {
         matchId: "f1",
       })
     })
+  })
+})
+
+describe("getMatchById", () => {
+  beforeEach(() => {
+    mockFindUnique.mockReset()
+    mockPredictionFindMany.mockReset()
+  })
+
+  it("never loads other users' predictions", async () => {
+    mockFindUnique.mockResolvedValue(makeMatch("m1", new Date()))
+
+    const result = await getMatchById("m1")
+
+    const include = mockFindUnique.mock.calls[0]?.[0].include
+    expect(Object.keys(include).sort()).toEqual([
+      "teamA",
+      "teamB",
+      "tournament",
+      "winner",
+    ])
+    expect(result).toMatchObject({ id: "m1", myPrediction: null })
+    expect(mockPredictionFindMany).not.toHaveBeenCalled()
+  })
+
+  it("attaches only the requesting user's prediction", async () => {
+    mockFindUnique.mockResolvedValue(makeMatch("m1", new Date()))
+    mockPredictionFindMany.mockResolvedValue([
+      { matchId: "m1", teamId: "team-a" },
+    ])
+
+    const result = await getMatchById("m1", "user-1")
+
+    expect(mockPredictionFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { userId: "user-1", matchId: { in: ["m1"] } },
+      })
+    )
+    expect(result?.myPrediction).toMatchObject({ teamId: "team-a" })
+  })
+
+  it("returns null when the match does not exist", async () => {
+    mockFindUnique.mockResolvedValue(null)
+
+    expect(await getMatchById("missing", "user-1")).toBeNull()
   })
 })

@@ -157,7 +157,7 @@ export function useGetMatches<
 }
 
 /**
- * Retrieve detailed information about a specific match including predictions
+ * Retrieve detailed information about a specific match, including the authenticated user's own prediction
  * @summary Get match by ID
  */
 export const getMatchesId = (id: string, signal?: AbortSignal) => {
