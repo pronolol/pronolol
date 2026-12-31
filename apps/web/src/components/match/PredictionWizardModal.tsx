@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react"
+import { Check, PartyPopper, X } from "lucide-react"
 import type { Match } from "@/api/generated/models"
 import { useCreatePrediction } from "@/api/predictions"
 import { computeAllScores } from "@/hooks/usePredictionWizard"
@@ -52,7 +53,11 @@ const ScoreTile = ({
     {isPending ? (
       <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
     ) : isSuccess ? (
-      "✓"
+      <Check
+        role="img"
+        aria-label="Prediction saved"
+        className="mx-auto h-5 w-5"
+      />
     ) : (
       `${score.teamA}-${score.teamB}`
     )}
@@ -117,7 +122,8 @@ export const PredictionWizardModal = ({
   if (phase === "done") {
     return (
       <div className="fixed inset-0 z-50 bg-background flex flex-col items-center justify-center gap-6 p-8">
-        <p className="text-2xl font-bold text-center">All caught up! 🎉</p>
+        <PartyPopper className="h-12 w-12 text-primary" aria-hidden />
+        <p className="text-2xl font-bold text-center">All caught up!</p>
         <Button onClick={onClose}>Close</Button>
       </div>
     )
@@ -153,9 +159,10 @@ export const PredictionWizardModal = ({
         </span>
         <button
           onClick={onClose}
-          className="text-sm text-text-secondary hover:text-text-primary font-medium"
+          className="flex items-center gap-1 text-sm text-text-secondary hover:text-text-primary font-medium"
         >
-          ✕ Exit
+          <X className="h-4 w-4" aria-hidden />
+          Exit
         </button>
       </div>
 

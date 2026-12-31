@@ -151,7 +151,7 @@ describe("PredictionWizardModal", () => {
     renderWithProviders(
       <PredictionWizardModal {...defaultProps} onClose={onClose} />
     )
-    await userEvent.click(screen.getByText("✕ Exit"))
+    await userEvent.click(screen.getByText("Exit"))
     expect(onClose).toHaveBeenCalled()
   })
 
