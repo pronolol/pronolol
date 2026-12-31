@@ -104,52 +104,62 @@ services:
   # Web Scraper
   # ===============================
   scraper:
+    container_name: pronolol-scraper
+    init: true
+    restart: unless-stopped
+    command:
+      - sh
+      - -c
+      - |
+        while :; do
+          timeout 540 node dist/index.js > /dev/null || echo "Scrape failed"
+          sleep 600
+        done
     build:
       context: .
       dockerfile: apps/scraper/Dockerfile
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-user}:${POSTGRES_PASSWORD:-password}@db:5432/${POSTGRES_DB:-pronolol}?sslmode=disable
-      UPTIME_KUMA_PUSH_URL: ${UPTIME_KUMA_PUSH_URL:-}
     depends_on:
       migrator:
         condition: service_completed_successfully
     networks:
       - pronolol-network
-    # Scraper runs once and exits
-    restart: "no"
 
   # ===============================
-  # Uptime Kuma (Self-hosted monitoring)
+  # Daily Discord notification
   # ===============================
-  uptime-kuma:
-    container_name: pronolol-uptime-kuma
-    image: louislam/uptime-kuma:1
+  notifier:
+    container_name: pronolol-notifier
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    init: true
     restart: unless-stopped
-    volumes:
-      - uptime_kuma_data:/app/data
-    networks:
-      - pronolol-network
-      - reverse_proxy
-
-  # ===============================
-  # pgAdmin (DB Management)
-  # ===============================
-  pgadmin:
-    container_name: pronolol-pgadmin
-    image: dpage/pgadmin4:8
-    restart: unless-stopped
+    command:
+      - sh
+      - -c
+      - |
+        while :; do
+          now=$$(date +%s)
+          next=$$(date -d 07:00 +%s)
+          [ "$$next" -gt "$$now" ] || next=$$(date -d "tomorrow 07:00" +%s)
+          echo "Next notification: $$(date -d "@$$next")"
+          sleep $$((next - now))
+          node dist/scripts/send-discord-notification.js || echo "Notification failed"
+        done
+    healthcheck:
+      disable: true
     environment:
-      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL:-admin@example.com}
-      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD:-change-me-in-production}
-      PGADMIN_CONFIG_SERVER_MODE: "True"
-    volumes:
-      - pgadmin_data:/var/lib/pgadmin
+      TZ: Europe/Paris
+      DATABASE_URL: postgresql://${POSTGRES_USER:-user}:${POSTGRES_PASSWORD:-password}@db:5432/${POSTGRES_DB:-pronolol}?sslmode=disable
+      DISCORD_WEBHOOK_URL: ${DISCORD_WEBHOOK_URL:-}
+      FRONTEND_URL: ${FRONTEND_URL:-https://pronolol.telunya.com}
     depends_on:
-      db:
-        condition: service_healthy
+      migrator:
+        condition: service_completed_successfully
     networks:
       - pronolol-network
-      - reverse_proxy
 
 # ===============================
 # Volumes
@@ -158,10 +168,6 @@ volumes:
   postgres_data:
     external: true
     name: pronolol_backend_postgres_data
-  pgadmin_data:
-    driver: local
-  uptime_kuma_data:
-    driver: local
 
 # ===============================
 # Networks
