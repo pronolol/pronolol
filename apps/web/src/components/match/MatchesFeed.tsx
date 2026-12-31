@@ -1,4 +1,4 @@
-import { useMemo, useEffect, useRef } from "react"
+import { useMemo, useLayoutEffect, useRef } from "react"
 import { useNavigate } from "react-router-dom"
 import { useMatchesFeed } from "@/hooks/useMatchesFeed"
 import { useMatchFilters } from "@/hooks/useMatchFilters"
@@ -12,6 +12,7 @@ import { DayHeader } from "@/components/match/DayHeader"
 import { PredictAllBanner } from "@/components/match/PredictAllBanner"
 import { PredictionWizardModal } from "@/components/match/PredictionWizardModal"
 import { Skeleton } from "@/components/ui/skeleton"
+import { findFocusMatch } from "@/lib/focus-match"
 import type { Match } from "@/api/generated/models"
 
 type DayHeaderItem = { type: "header"; id: string; date: Date }
@@ -46,20 +47,15 @@ const createListData = (matches: Match[]): ListItem[] => {
   return items
 }
 
-const findTodayIndex = (items: ListItem[]): number => {
-  const todayStr = new Date().toDateString()
-  const idx = items.findIndex(
-    (item) => item.type === "header" && item.date.toDateString() === todayStr
+const findScrollTargetIndex = (items: ListItem[], matches: Match[]): number => {
+  const focusMatch = findFocusMatch(matches, new Date())
+  const index = items.findIndex(
+    (item) => item.type === "match" && item.match.id === focusMatch?.id
   )
-  if (idx !== -1) return idx
-
-  const now = new Date()
-  const futureIdx = items.findIndex((item) => {
-    if (item.type !== "header") return false
-    return item.date >= now
-  })
-  return futureIdx !== -1 ? futureIdx : 0
+  return items[index - 1]?.type === "header" ? index - 1 : index
 }
+
+const USER_INPUT_EVENTS = ["wheel", "pointerdown", "keydown"]
 
 export const MatchesFeed = () => {
   const navigate = useNavigate()
@@ -107,36 +103,46 @@ export const MatchesFeed = () => {
 
   const wizard = usePredictionWizard(allMatches)
 
-  // Scroll to today on initial load
-  const todayRef = useRef<HTMLDivElement | null>(null)
-  const hasScrolled = useRef(false)
-  useEffect(() => {
-    if (!isLoading && listData.length > 0 && !hasScrolled.current) {
-      hasScrolled.current = true
-      const todayIndex = findTodayIndex(listData)
-      if (todayIndex > 0) {
-        setTimeout(() => {
-          todayRef.current?.scrollIntoView({
-            behavior: "instant",
-            block: "start",
-          })
-        }, 50)
+  const feedRef = useRef<HTMLDivElement>(null)
+  const stickyBarRef = useRef<HTMLDivElement>(null)
+  const scrollTargetRef = useRef<HTMLDivElement>(null)
+  const scrollTargetIndex = useMemo(
+    () => findScrollTargetIndex(listData, allMatches),
+    [listData, allMatches]
+  )
+  const filterKey = selectedLeagueIds.join(",")
+  const isListShown = !isLoading && !error && listData.length > 0
+
+  useLayoutEffect(() => {
+    const feed = feedRef.current
+    const stickyBar = stickyBarRef.current
+    const target = scrollTargetRef.current
+    if (!isListShown || !feed || !stickyBar || !target) return
+
+    const alignTarget = () => {
+      const stickyTop = parseFloat(getComputedStyle(stickyBar).top) || 0
+      target.style.scrollMarginTop = `${stickyTop + stickyBar.offsetHeight}px`
+      target.scrollIntoView({ behavior: "instant", block: "start" })
+    }
+
+    const observer = new ResizeObserver(alignTarget)
+    const stopAligning = () => {
+      observer.disconnect()
+      for (const event of USER_INPUT_EVENTS) {
+        window.removeEventListener(event, stopAligning)
       }
     }
-  }, [isLoading, listData])
 
-  // Reset scroll position when league filter changes
-  const prevLeagueKey = useRef(selectedLeagueIds.join(","))
-  useEffect(() => {
-    const key = selectedLeagueIds.join(",")
-    if (prevLeagueKey.current !== key) {
-      prevLeagueKey.current = key
-      hasScrolled.current = false
+    alignTarget()
+    observer.observe(feed)
+    for (const event of USER_INPUT_EVENTS) {
+      window.addEventListener(event, stopAligning, { passive: true })
     }
-  }, [selectedLeagueIds])
+    return stopAligning
+  }, [filterKey, isListShown])
 
   return (
-    <div className="flex flex-col gap-0">
+    <div ref={feedRef} className="flex flex-col gap-0">
       {wizard.isOpen && (
         <PredictionWizardModal
           isOpen={wizard.isOpen}
@@ -151,7 +157,10 @@ export const MatchesFeed = () => {
         />
       )}
 
-      <div className="sticky top-11 sm:top-14 z-10 -mx-4 bg-background-secondary/95 backdrop-blur-sm border-b border-border/60 pt-1">
+      <div
+        ref={stickyBarRef}
+        className="sticky top-11 sm:top-14 z-10 -mx-4 bg-background-secondary/95 backdrop-blur-sm border-b border-border/60 pt-1"
+      >
         <MatchFeedFilters
           leagues={leagues}
           selectedLeagueIds={selectedLeagueIds}
@@ -202,20 +211,13 @@ export const MatchesFeed = () => {
               Refreshing...
             </div>
           )}
-          {listData.map((item) => {
+          {listData.map((item, index) => {
+            const itemRef =
+              index === scrollTargetIndex ? scrollTargetRef : undefined
+
             if (item.type === "header") {
-              const isToday =
-                item.date.toDateString() === new Date().toDateString()
-              let refProps = {}
-              if (isToday) {
-                refProps = {
-                  ref: (el: HTMLDivElement | null) => {
-                    if (!hasScrolled.current) todayRef.current = el
-                  },
-                }
-              }
               return (
-                <div key={item.id} {...refProps}>
+                <div key={item.id} ref={itemRef}>
                   <DayHeader date={item.date} />
                 </div>
               )
@@ -227,7 +229,7 @@ export const MatchesFeed = () => {
             const myPrediction = match.myPrediction
 
             return (
-              <div key={match.id} className="px-0 py-1.5">
+              <div key={match.id} ref={itemRef} className="px-0 py-1.5">
                 <MatchCard
                   teamA={{
                     name: match.teamA.tag,
