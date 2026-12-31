@@ -100,6 +100,7 @@ export class DatabaseService {
         const updatedMatch = await tx.match.upsert({
           where: { id: match.id },
           update: {
+            matchDate: new Date(match.date),
             state: match.state,
             winnerId: winnerId,
             teamAScore: match.result?.team1Score,

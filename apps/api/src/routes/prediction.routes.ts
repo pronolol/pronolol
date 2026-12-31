@@ -31,7 +31,7 @@ predictionRouter.post("/", async (req: Request, res: Response) => {
       return res.status(404).json({ error: "Match not found" })
     }
 
-    if (isPredictionLocked(match.matchDate)) {
+    if (isPredictionLocked(match)) {
       return res
         .status(400)
         .json({ error: "Predictions are locked for this match" })

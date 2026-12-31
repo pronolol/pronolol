@@ -1,10 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { prisma } from "@pronolol/database"
 import { DatabaseService } from "./database"
-import { NormalizedTournament, ScraperOutput } from "../types"
+import { NormalizedMatch, NormalizedTournament, ScraperOutput } from "../types"
+
+const tx = vi.hoisted(() => ({
+  match: { upsert: vi.fn() },
+  prediction: { findMany: vi.fn(), update: vi.fn() },
+}))
 
 vi.mock("@pronolol/database", () => ({
   prisma: {
+    $transaction: vi.fn((run: (client: typeof tx) => Promise<void>) => run(tx)),
     league: { createMany: vi.fn().mockResolvedValue({ count: 1 }) },
     tournament: { upsert: vi.fn() },
   },
@@ -71,6 +77,44 @@ describe("DatabaseService tournaments", () => {
           endDate: "2027-03-01T22:59:00Z",
           type: "REGIONAL",
         },
+      })
+    )
+  })
+})
+
+const makeMatch = (
+  overrides: Partial<NormalizedMatch> = {}
+): NormalizedMatch => ({
+  id: "match-1",
+  date: "2027-01-20T18:00:00Z",
+  state: "unstarted",
+  bestOf: 3,
+  team1: { id: "team-a", name: "Team A", tag: "TLA", logo: "a.png" },
+  team2: { id: "team-b", name: "Team B", tag: "TLB", logo: "b.png" },
+  league: { id: "league-1", name: "LEC", slug: "lec" },
+  tournament: { id: "tournament-1", name: "Winter 2027" },
+  stage: "Week 1",
+  ...overrides,
+})
+
+describe("DatabaseService matches", () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.spyOn(console, "error").mockImplementation(() => {})
+  })
+
+  it("updates the date of an existing match when it is rescheduled", async () => {
+    await new DatabaseService().saveScrapedData({
+      ...makeOutput([]),
+      matches: [makeMatch({ date: "2027-01-21T16:00:00Z" })],
+    })
+
+    expect(tx.match.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: "match-1" },
+        update: expect.objectContaining({
+          matchDate: new Date("2027-01-21T16:00:00Z"),
+        }),
       })
     )
   })
