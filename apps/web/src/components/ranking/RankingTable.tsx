@@ -1,5 +1,6 @@
 import { Card } from "@/components/ui/card"
 import { Avatar } from "@/components/ui/avatar"
+import { cn } from "@/lib/utils"
 import type { RankingEntry } from "@/api/generated/models"
 
 export type { RankingEntry }
@@ -9,12 +10,19 @@ type RankingTableProps = {
   currentUserId?: string
 }
 
-const MEDAL_EMOJI = ["🥇", "🥈", "🥉"]
-
-const rankBadgeClass: Record<number, string> = {
-  1: "bg-yellow-400 border-yellow-400",
-  2: "bg-gray-300 border-gray-300",
-  3: "bg-amber-600 border-amber-600",
+const podiumStyles: Record<number, { text: string; ring: string }> = {
+  1: {
+    text: "text-amber-600 dark:text-amber-400",
+    ring: "ring-amber-500 dark:ring-amber-400",
+  },
+  2: {
+    text: "text-slate-500 dark:text-slate-300",
+    ring: "ring-slate-400 dark:ring-slate-300",
+  },
+  3: {
+    text: "text-orange-800 dark:text-orange-400",
+    ring: "ring-orange-700 dark:ring-orange-400",
+  },
 }
 
 export const RankingTable = ({ entries, currentUserId }: RankingTableProps) => {
@@ -22,7 +30,7 @@ export const RankingTable = ({ entries, currentUserId }: RankingTableProps) => {
     <div className="flex flex-col gap-2">
       {entries.map((entry) => {
         const isCurrentUser = entry.userId === currentUserId
-        const isMedal = entry.rank <= 3
+        const podium = podiumStyles[entry.rank]
 
         return (
           <Card
@@ -30,28 +38,27 @@ export const RankingTable = ({ entries, currentUserId }: RankingTableProps) => {
             className={`p-3 ${isCurrentUser ? "border-2 border-primary bg-primary-light/30" : ""}`}
           >
             <div className="flex items-center gap-3">
-              {/* Rank */}
-              <div
-                className={`w-12 h-12 rounded-full flex items-center justify-center border-2 flex-shrink-0 ${
-                  isMedal
-                    ? rankBadgeClass[entry.rank]
-                    : "bg-surface border-border"
-                }`}
-              >
-                {isMedal ? (
-                  <span className="text-2xl">
-                    {MEDAL_EMOJI[entry.rank - 1]}
-                  </span>
-                ) : (
-                  <span className="font-bold text-text-primary">
-                    {entry.rank}
-                  </span>
+              <span
+                className={cn(
+                  "min-w-7 flex-shrink-0 text-center text-xl font-bold tabular-nums",
+                  podium?.text ?? "text-text-secondary"
                 )}
-              </div>
+              >
+                <span className="sr-only">Rank </span>
+                {entry.rank}
+              </span>
 
               {/* User info */}
               <div className="flex items-center gap-2.5 flex-1 min-w-0">
-                <Avatar src={entry.image} name={entry.displayName} size="md" />
+                <Avatar
+                  src={entry.image}
+                  name={entry.displayName}
+                  size="md"
+                  className={
+                    podium &&
+                    cn("ring-2 ring-offset-2 ring-offset-surface", podium.ring)
+                  }
+                />
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium truncate">
                     {entry.displayName}

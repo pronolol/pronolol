@@ -48,23 +48,23 @@ describe("RankingTable", () => {
     })
   })
 
-  describe("medals", () => {
-    it("shows medal emojis for the top 3 ranks", () => {
-      const entries = [
-        makeEntry("u1", 1, "Alice"),
-        makeEntry("u2", 2, "Bob"),
-        makeEntry("u3", 3, "Carol"),
-      ]
+  describe("rank", () => {
+    it("shows a plain number for every rank, without medal emojis", () => {
+      const entries = ["Alice", "Bob", "Carol", "Dave"].map((name, i) =>
+        makeEntry(`u${i}`, i + 1, name)
+      )
       renderWithProviders(<RankingTable entries={entries} />)
-      expect(screen.getByText("🥇")).toBeInTheDocument()
-      expect(screen.getByText("🥈")).toBeInTheDocument()
-      expect(screen.getByText("🥉")).toBeInTheDocument()
+      for (const rank of ["1", "2", "3", "4"]) {
+        expect(screen.getByText(rank)).toBeInTheDocument()
+      }
+      expect(screen.queryByText(/🥇|🥈|🥉/u)).not.toBeInTheDocument()
     })
 
-    it("shows a numeric rank for entries outside the top 3", () => {
-      const entries = [makeEntry("u1", 4, "Dave")]
+    it("highlights the avatar of the top 3 only", () => {
+      const entries = [makeEntry("u3", 3, "Carol"), makeEntry("u4", 4, "Dave")]
       renderWithProviders(<RankingTable entries={entries} />)
-      expect(screen.getByText("4")).toBeInTheDocument()
+      expect(screen.getByText("C")).toHaveClass("ring-2")
+      expect(screen.getByText("D")).not.toHaveClass("ring-2")
     })
   })
 

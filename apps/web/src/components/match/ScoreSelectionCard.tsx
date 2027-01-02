@@ -1,3 +1,4 @@
+import { Lock, Rocket } from "lucide-react"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 
@@ -128,16 +129,16 @@ export const PromptCard = ({
   variant = "default",
 }: PromptCardProps) => {
   const isWarning = variant === "warning"
+  const Icon = isWarning ? Lock : Rocket
   return (
     <Card
       className={`text-center py-6 ${isWarning ? "bg-warning-light border-warning" : ""}`}
     >
       <CardContent className="flex flex-col items-center gap-2">
-        <div
-          className={`text-3xl ${isWarning ? "text-warning" : "text-primary"}`}
-        >
-          {isWarning ? "🔒" : "🚀"}
-        </div>
+        <Icon
+          className={`w-8 h-8 ${isWarning ? "text-warning" : "text-primary"}`}
+          aria-hidden
+        />
         <h3
           className={`font-semibold ${isWarning ? "text-warning-dark" : "text-primary"}`}
         >

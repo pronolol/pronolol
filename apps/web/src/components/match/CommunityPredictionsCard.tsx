@@ -1,3 +1,4 @@
+import { Check, Trophy, X } from "lucide-react"
 import { Card, CardContent } from "@/components/ui/card"
 import { Avatar } from "@/components/ui/avatar"
 import type { Prediction } from "@/api/predictions"
@@ -13,18 +14,21 @@ const getResultStyle = (prediction: Prediction, isMatchCompleted: boolean) => {
     return {
       bg: "bg-success-light",
       text: "text-success-dark",
-      icon: "🏆",
+      Icon: Trophy,
+      label: "Exact",
     }
   if (prediction.isCorrect)
     return {
       bg: "bg-primary-light",
       text: "text-primary",
-      icon: "✓",
+      Icon: Check,
+      label: "Correct",
     }
   return {
     bg: "bg-error-light",
     text: "text-error",
-    icon: "✗",
+    Icon: X,
+    label: "Wrong",
   }
 }
 
@@ -63,15 +67,15 @@ export const CommunityPredictionsCard = ({
       {isMatchCompleted && (
         <div className="flex gap-4 px-4 py-3 border-b border-border-light">
           <div className="flex items-center gap-1.5 text-xs text-success">
-            <span>🏆</span>
+            <Trophy className="w-3.5 h-3.5" aria-hidden />
             <span>{exactCount} Exact</span>
           </div>
           <div className="flex items-center gap-1.5 text-xs text-primary">
-            <span>✓</span>
+            <Check className="w-3.5 h-3.5" aria-hidden />
             <span>{correctCount} Correct</span>
           </div>
           <div className="flex items-center gap-1.5 text-xs text-error">
-            <span>✗</span>
+            <X className="w-3.5 h-3.5" aria-hidden />
             <span>{wrongCount} Wrong</span>
           </div>
         </div>
@@ -120,9 +124,11 @@ export const CommunityPredictionsCard = ({
                   {prediction.predictedTeamBScore}
                 </span>
                 {resultStyle && (
-                  <span className={`text-sm ${resultStyle.text}`}>
-                    {resultStyle.icon}
-                  </span>
+                  <resultStyle.Icon
+                    role="img"
+                    aria-label={resultStyle.label}
+                    className={`w-4 h-4 flex-shrink-0 ${resultStyle.text}`}
+                  />
                 )}
               </div>
             </div>
